@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body><a href="./index.html" style="display:block;padding:12px;text-align:center;background:#e8f1ed;color:#2d6254">← Вернуться в новый Jarvis</a>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body><a class="legacy-back" href="./index.html" style="display:block;padding:12px;text-align:center;background:#e8f1ed;color:#2d6254">← Вернуться в Jarvis</a>
 
 <title>Дорожная карта роста</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -430,8 +430,8 @@
   @media(max-width:640px){.wrap{padding:14px 8px 0}#financeView{border:0;border-radius:0;box-shadow:none}#financeView iframe{height:calc(100dvh - 75px);min-height:500px}}
   /* ---- задачи на сегодня (из Плана недели) ---- */
   .today{background:linear-gradient(180deg,var(--gold-tint),var(--surface));border:1px solid var(--gold);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px 15px;margin:0 0 16px}
-</style>
-
+body.embedded .legacy-back,body.embedded .nav,body.embedded .notes,body.embedded .today,body.embedded .toolbar #notesBtn{display:none!important}body.embedded .wrap{padding:10px 12px 30px}body.embedded header .eyebrow{display:none}body.embedded .toolbar{margin-top:12px}body.embedded .goal{display:none}body.embedded header h1{font-size:23px}body.embedded #financeView{display:none!important}</style>
+<script>if(window.parent!==window)document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('embedded'));</script>
 <div class="wrap">
   <div class="nav" id="nav"></div>
   <div id="boardView">
@@ -498,15 +498,14 @@
   "use strict";
 
   /* ---------- Firebase cloud sync ---------- */
-  var TG = window.Telegram && Telegram.WebApp;
+  var TG = (window.parent!==window && window.parent.location.origin===window.location.origin ? window.parent.Telegram?.WebApp : window.Telegram?.WebApp);
   var FB_URL = "https://plan-board-767fe-default-rtdb.firebaseio.com";
   var fbRef = null;
 
   try {
     firebase.initializeApp({ databaseURL: FB_URL });
     var tgUser = (TG && TG.initDataUnsafe && TG.initDataUnsafe.user) ? TG.initDataUnsafe.user.id : null;
-    var uid = tgUser || 'default';
-    fbRef = firebase.database().ref('users/' + uid + '/state');
+    if(tgUser) fbRef = firebase.database().ref('users/' + tgUser + '/state');
   } catch(e) { fbRef = null; }
 
   function cloudSave(data, cb){
@@ -649,6 +648,17 @@
   }
   var view=pref('view','board'), activeTable=pref('activeTable',null), tableSearch="", tblUndo=null;
 
+  function announce(){
+    if(window.parent===window)return;
+    try{window.parent.postMessage({type:'jarvis-board-state',columns:state.columns.map(function(c){return {id:c.id,title:c.title,icon:c.icon,cards:c.cards.map(function(x){return {id:x.id,text:x.text,done:x.done,priority:x.priority,due:x.due}})}}),tables:(state.tables||[]).filter(function(t){return !['clients','plan_overview','priorities','weeks','rules'].includes(t.id);}).map(function(t){return {id:t.id,title:t.title,icon:t.icon}}),week:planTodayItems().items,notes:state.notes||''},window.location.origin);}catch(e){}
+  }
+  window.addEventListener('message',function(e){
+    if(e.origin!==location.origin||e.source!==window.parent||!e.data||e.data.type!=='jarvis-board-command')return;
+    var d=e.data;if(d.action==='view'&&['board','table','finance'].includes(d.view)){setView(d.view,d.tableId);return;}
+    if(d.action==='toggle-card'){var c=state.columns.find(function(c){return c.id===d.columnId});var x=c&&c.cards.find(function(x){return x.id===d.cardId});if(x){x.done=!x.done;persist();render();}}
+    if(d.action==='notes'){state.notes=String(d.text||'');document.getElementById('notesBody').innerText=state.notes;persist();return;}
+    if(d.action==='week-done'){var t=planTable();if(t&&t.rows[d.rowIndex]){var si=t.columns.findIndex(function(x){return /статус/i.test(x)});if(si<0)si=t.columns.length-1;t.rows[d.rowIndex][si]='Готово';persist();renderToday();}}
+  });
   function setView(v,tblId){
     view=v; setPref('view',v);
     if(tblId){activeTable=tblId; setPref('activeTable',tblId);}
@@ -801,6 +811,7 @@
   }
 
   function persist(){
+    announce();
     state.updatedAt=Date.now();
     try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}
     if(fbRef){
@@ -940,6 +951,7 @@
 
     updateProgress();
     renderNav();
+    announce();
   }
 
   function renderFocus(){
@@ -1065,6 +1077,7 @@
       '</div>';
     }).join('')+'</div>';
     host.innerHTML=inner;
+    announce();
     var t=d.table, si=d.si;
     host.querySelectorAll('.today-item').forEach(function(node){
       var ri=+node.dataset.row;
