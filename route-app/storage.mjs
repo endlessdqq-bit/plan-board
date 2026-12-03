@@ -7,6 +7,7 @@ export function telegram(){
 export function validate(data){
  if(!data||typeof data!=='object')throw Error('Файл не является резервной копией Маршрута');
  const clean={};
+ if(Number.isInteger(data.planVersion)&&data.planVersion>=0&&data.planVersion<=100)clean.planVersion=data.planVersion;
  for(const name of ['chains','tasks','notes','ideas']){
   if(!Array.isArray(data[name])||data[name].length>3000)throw Error('Некорректный раздел: '+name);
   const ids=new Set();

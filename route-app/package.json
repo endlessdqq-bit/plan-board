@@ -1,1 +1,1 @@
-{"name":"jarvis-marshrut","version":"1.0.0","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node --test storage.test.mjs"},"dependencies":{"react":"19.2.0","react-dom":"19.2.0","lucide-react":"0.468.0"},"devDependencies":{"esbuild":"0.25.12"}}
+{"name":"jarvis-marshrut","version":"1.0.0","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node --test *.test.mjs"},"dependencies":{"react":"19.2.0","react-dom":"19.2.0","lucide-react":"0.468.0"},"devDependencies":{"esbuild":"0.25.12"}}
