@@ -98,7 +98,6 @@ export function upgradePlan(data,fresh=createSeed()){
   return t;
  });
  for(const t of fresh.tasks)if(!next.tasks.some(x=>x.id===t.id))next.tasks.push(structuredClone(t));
- next.ideas=next.ideas.filter(i=>!/^idea-\d+$/.test(i.id));
  for(const i of fresh.ideas)if(!next.ideas.some(x=>x.id===i.id))next.ideas.push(structuredClone(i));
  next.planVersion=2;
  return {data:next,changed:true};
